@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { cardId } from '../lib/cards.mjs';
-import { entry, fill, furigana, pairs, place, sentence } from '../lib/line.mjs';
+import { boxes, entry, fill, furigana, pairs, place, sentence } from '../lib/line.mjs';
 import { Icon } from './icon-set.jsx';
 
 const answers = new Map(); // seen since the page opened, so going back is instant
@@ -60,12 +60,13 @@ const pass = await cloud?.pass(), about = { code: game.code, title: game.title }
   }, [picked]);
 
   const ja = line.ja ?? answer?.ja, pieces = ja && answer && place(ja, answer.words);
-  const spoken = pieces && pairs(pieces, answer.sentences), many = spoken?.length > 1;
+  // Before the answer is here, and for answers saved before they had sentences, the game's own message boxes are paired.
+  const spoken = ja && ((pieces && pairs(pieces, answer.sentences)) || (answer?.englishMatches !== false && boxes(ja, line.en, pieces))), many = spoken?.length > 1;
   const word = picked && entry(picked);
   const isSaved = (w) => cards.some((c) => c.id === cardId(w));
   const save = () => onSave({
     id: cardId(word), ...word, seen: picked.text,
-    ja: fill(sentence(ja, picked.start), line.names), en: fill(many ? answer.sentences[picked.sentence] : line.en ?? answer.literal, line.names), game: game.title,
+    ja: fill(sentence(ja, picked.start), line.names), en: fill(many ? spoken.find((s) => s.pieces.some((p) => p.start === picked.start)).en : line.en ?? answer.literal, line.names), game: game.title,
   });
   const show = (p, i) => {
     if (typeof p === 'string') return p.replace(/\n+/, '\n'); // blank rows only waste space
@@ -88,10 +89,10 @@ const pass = await cloud?.pass(), about = { code: game.code, title: game.title }
           <p className="en">{fill(line.en ?? answer?.literal ?? '', line.names).replace(/\n\n+/g, '\n')}</p>
         </>}
       </article>}
-      {ja && answer && (answer.grammar.length > 0 || (line.en && (!many || answer.englishMatches))) && <aside className="tips" aria-label="About this line">
+      {ja && answer && (answer.grammar.length > 0 || (line.en && (!many || !answer.sentences || answer.englishMatches))) && <aside className="tips" aria-label="About this line">
         <Icon name="tip" />
         <div>
-          {many ? line.en && answer.englishMatches && <p><b>In the English game</b> {fill(line.en, line.names)}</p>
+          {many && answer.sentences ? line.en && answer.englishMatches && <p><b>In the English game</b> {fill(line.en, line.names)}</p>
             : !answer.englishMatches ? <p>This English may belong to another line. The Japanese says: {fill(answer.literal, line.names)}</p>
             : line.en && <p><b>More literally</b> {fill(answer.literal, line.names)}</p>}
           {answer.grammar.map((g, i) => <p key={i}><b>{g.pattern}</b> {g.note}</p>)}
