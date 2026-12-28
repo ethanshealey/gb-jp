@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import { Logo } from '../logo.jsx';
 import { OWNER } from '../../lib/owner.mjs';
 
 // A page of its own because the emulators need security settings that cut off Google's sign-in window. See next.config.mjs.
@@ -25,7 +26,7 @@ export default function SignIn() {
     try { await cloud.current.signIn(); } catch (e) { setMessage(e.message); }
   }
   return <main className="sign-in">
-    <h1 className="logo">gb-jp</h1>
+    <Logo />
     <p>Sign in and your games, saves and words will follow you to your other devices.</p>
     {message && <p className="error" role="alert">{message}</p>}
     <button type="button" className="chunky main" disabled={!ready} onClick={signIn}>Continue with Google</button>

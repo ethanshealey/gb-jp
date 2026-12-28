@@ -6,7 +6,7 @@ const latin = Onest({ subsets: ['latin'], variable: '--font-latin' });
 const japanese = Zen_Maru_Gothic({ weight: ['500', '700', '900'], preload: false, variable: '--font-japanese' });
 const display = Dela_Gothic_One({ weight: '400', preload: false, variable: '--font-display' });
 
-export const metadata = { title: 'gb-jp' };
+export const metadata = { title: 'gb-jp', appleWebApp: { title: 'gb-jp' } };
 export const viewport = {
   width: 'device-width', initialScale: 1, viewportFit: 'cover', colorScheme: 'light dark',
   themeColor: '#3a2466',

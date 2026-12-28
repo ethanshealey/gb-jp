@@ -14,6 +14,7 @@ import { Cart, Hero, SYSTEMS } from './cart.jsx';
 import { DPad, Key, Stick, useKeysAndPad } from './controls.jsx';
 import { Icon } from './icon-set.jsx';
 import { Line } from './line.jsx';
+import { Logo } from './logo.jsx';
 import { Review } from './review.jsx';
 
 const GBA_HELP = [['← ↑ ↓ →', 'Move'], ['X', 'A'], ['Z', 'B'], ['Enter', 'Start'], ['Backspace', 'Select'], ['A', 'L'], ['S', 'R'], ['T', 'Translate']];
@@ -32,7 +33,7 @@ export default function Gate() {
       () => setProblem("Couldn't check your sign-in. Check your connection and reload the page."));
     return () => stop?.();
   }, []);
-  return open ? <Page /> : <main className="sign-in"><h1 className="logo">gb-jp</h1>{problem && <p className="error" role="alert">{problem}</p>}</main>;
+  return open ? <Page /> : <main className="sign-in"><Logo />{problem && <p className="error" role="alert">{problem}</p>}</main>;
 }
 
 function Page() {
@@ -260,7 +261,7 @@ function Page() {
     <main className={game ? 'playing' : 'home'} data-system={game?.system} data-two-screens={twoScreens || undefined} data-pad={padConnected || undefined}
       onMouseDown={(e) => { if (playing && e.target.closest('button')) e.preventDefault(); }}>
       <section className="panel" aria-label={game ? 'Translation' : 'Library'}>
-        {!game && <header className="top"><h1 className="logo">gb-jp</h1>{tabs}<Account cloud={cloud} user={user} status={status} onSync={syncAll} /></header>}
+        {!game && <header className="top"><Logo />{tabs}<Account cloud={cloud} user={user} status={status} onSync={syncAll} /></header>}
         {game && <div className="bar">{tabs}<button type="button" className="chunky main scan" title="Translate what's on the screen (T)" disabled={reviewing} onClick={translateScreen}><Icon name="scan" /><span>Translate</span></button></div>}
         {error && <p className="error" role="alert">{error}</p>}
         {reviewing ? <Review cards={cards}
