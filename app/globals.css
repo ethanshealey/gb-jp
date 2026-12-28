@@ -1,0 +1,266 @@
+/* A see-through console from the 90s: tinted plastic with the circuit board showing through. --hue comes from the game's box art. */
+@property --hue { syntax: '<angle>'; inherits: true; initial-value: 295deg; }
+:root {
+  color-scheme: light dark;
+  --plastic: oklch(44% .15 var(--hue)); --plastic-hi: oklch(53% .17 var(--hue)); --plastic-lo: oklch(27% .1 var(--hue)); --rim: oklch(80% .1 var(--hue) / .4);
+  --well: oklch(20% .07 var(--hue) / .55); --on: #fff; --on-soft: oklch(93% .04 var(--hue));
+  --box: light-dark(oklch(98% .01 var(--hue)), oklch(23% .035 var(--hue))); --tint: light-dark(oklch(92% .04 var(--hue)), oklch(31% .06 var(--hue)));
+  --ink: light-dark(oklch(25% .05 var(--hue)), oklch(95% .015 var(--hue))); --soft: light-dark(oklch(46% .05 var(--hue)), oklch(79% .04 var(--hue)));
+  --brand: light-dark(oklch(44% .16 var(--hue)), oklch(83% .12 var(--hue)));
+  --glass: #14121a; --mark: #ffd23c; --mark-edge: #b07a00; --on-mark: #2b1c00;
+  --gap: 12px;
+  transition: --hue .5s;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 400 1rem/1.5 var(--font-latin), var(--font-japanese), system-ui, sans-serif; color: var(--on); background: var(--plastic-lo); overflow-wrap: break-word; }
+main::before, main::after { content: ''; position: fixed; inset: 0; pointer-events: none; }
+main::before { z-index: -2; background: linear-gradient(115deg, #0000 32%, #ffffff12 32.2% 41%, #0000 41.2% 44%, #ffffff0d 44.2% 47%, #0000 47.2%), radial-gradient(90% 80% at 75% 0, var(--plastic-hi), #0000), linear-gradient(170deg, var(--plastic), var(--plastic-lo)); }
+main::after { z-index: -1; background: oklch(86% .11 var(--hue) / .2); mask: url(/board.svg) center / cover no-repeat; }
+p, h2 { margin: 0; }
+button, .tile { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+button:disabled { cursor: default; }
+:focus-visible, .tile:has(:focus-visible) { outline: 3px solid var(--mark); outline-offset: 2px; }
+.box :focus-visible, .sheet :focus-visible, .tips :focus-visible { outline-color: var(--brand); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.icon { flex: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Pieces. A box is a message window from a role-playing game: a frame inside a frame. */
+.box, .tips, .sheet, .waiting { color: var(--ink); }
+.box, .waiting { padding: 20px 24px 22px; border: 3px solid var(--plastic-lo); border-radius: 18px; background: var(--box); box-shadow: inset 0 0 0 3px var(--box), inset 0 0 0 5px var(--brand), 0 6px 0 var(--plastic-lo), 0 16px 30px #0004; }
+.chunky { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 6px 18px; border: 0; border-radius: 14px; background: linear-gradient(var(--plastic-hi), var(--plastic)); box-shadow: inset 0 1px 0 var(--rim), 0 0 0 1px var(--plastic-lo), 0 4px 0 1px var(--plastic-lo); color: #fff; font-weight: 700; }
+.chunky:hover:not(:disabled) { filter: brightness(1.1); }
+.chunky:active:not(:disabled), .key[data-down] { translate: 0 3px; box-shadow: inset 0 1px 0 var(--rim), 0 0 0 1px var(--plastic-lo), 0 1px 0 1px var(--plastic-lo); }
+.chunky[aria-pressed='true'] { background: var(--box); color: var(--brand); }
+.chunky.main { background: linear-gradient(#ffe27a, var(--mark)); color: var(--on-mark); box-shadow: inset 0 1px 0 #fff9, 0 0 0 1px var(--mark-edge), 0 4px 0 1px var(--mark-edge); }
+.chunky.main:active:not(:disabled) { box-shadow: inset 0 1px 0 #fff9, 0 0 0 1px var(--mark-edge), 0 1px 0 1px var(--mark-edge); }
+.chunky.main:disabled { background: var(--tint); color: var(--soft); box-shadow: none; }
+.chunky small { font-weight: 400; }
+.round { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: var(--tint); color: var(--brand); }
+.round:disabled { opacity: .4; }
+.quiet { min-height: 44px; border: 0; background: none; color: var(--on-soft); text-decoration: underline; text-underline-offset: 3px; }
+.error { padding: 12px 16px; border-radius: 14px; background: #a3182b; color: #fff; box-shadow: inset 0 0 0 2px #fff5; }
+.logo { margin: 0; font: 400 1.9rem/1 var(--font-display); letter-spacing: -.01em; color: var(--mark); text-shadow: 0 3px 0 var(--plastic-lo); }
+.tabs { display: flex; flex: 1 1 auto; padding: 4px; border-radius: 18px; background: var(--well); box-shadow: inset 0 2px 5px #0006, 0 1px 0 var(--rim); }
+.tabs button { flex: 1 1 auto; min-height: 44px; padding: 0 min(16px, 3vw); white-space: nowrap; border: 0; border-radius: 14px; background: none; font-weight: 700; }
+.tabs button[aria-pressed='true'] { background: var(--box); color: var(--brand); box-shadow: 0 2px 0 #0004; }
+.tabs b { margin-left: 6px; padding: 1px 8px; border-radius: 10px; background: var(--mark); color: var(--on-mark); }
+
+/* Text panel */
+.panel { display: flex; flex-direction: column; gap: var(--gap); min-width: 0; min-height: 0; position: relative; }
+.bar { display: flex; flex: none; align-items: center; gap: 10px; padding-bottom: 4px; }
+.scroll { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 16px; padding: 0 2px 8px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--rim) transparent; }
+.scroll > * { flex: none; }
+.steps { display: flex; align-items: center; justify-content: flex-end; gap: 10px; color: var(--soft); font-variant-numeric: tabular-nums; }
+.wait { display: flex; align-items: baseline; gap: 6px; padding: 12px 0 8px; font: 400 1.25rem/1.4 var(--font-display); color: var(--brand); }
+.wait i { width: 8px; height: 8px; border-radius: 2px; background: currentColor; opacity: .35; }
+.ja { margin: 0 0 10px; font: 700 1.75rem/1.95 var(--font-japanese); color: var(--brand); white-space: pre-line; }
+.ja.long { font-size: 1.35rem; }
+.word { display: inline; padding: 0 1px; border: 0; border-bottom: 2px dotted color-mix(in oklab, currentColor 45%, transparent); background: none; user-select: text; -webkit-user-select: text; }
+.word:hover { background: var(--tint); border-bottom-style: solid; border-color: currentColor; border-radius: 6px 6px 0 0; }
+.word[data-saved] { border-bottom: 4px solid var(--mark); }
+.word[aria-pressed='true'] { background: var(--brand); color: var(--box); border-radius: 6px 6px 0 0; }
+rt { font-size: .48em; font-weight: 500; }
+.en { font-size: 1.1rem; white-space: pre-line; text-wrap: pretty; }
+.tips { display: flex; gap: 12px; padding: 14px 18px; border-radius: 14px; background: var(--tint); box-shadow: 0 4px 0 var(--plastic-lo); }
+.tips .icon { margin-top: 1px; color: var(--brand); } .tips > div { display: grid; gap: 8px; }
+.tips b { font-family: var(--font-latin), var(--font-japanese); }
+.loading { padding: 4px 18px; color: var(--on-soft); }
+.waiting { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 14px; text-align: center; }
+.waiting .cart { flex: none; width: min(62%, 240px); margin: 0; } .waiting h2 { font: 400 1.25rem/1.3 var(--font-display); color: var(--brand); text-wrap: balance; } .waiting p { max-width: 34ch; color: var(--soft); text-wrap: pretty; }
+.sheet { flex: none; display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; max-height: 70%; overflow-y: auto; padding: 16px 20px 22px; border: 3px solid var(--mark-edge); border-radius: 18px; background: var(--box); box-shadow: inset 0 0 0 4px var(--mark), 0 -8px 34px #0007; transition: translate .22s ease-out, opacity .22s ease-out; }
+@starting-style { .sheet { translate: 0 40px; opacity: 0; } }
+.sheet .main { grid-column: 1 / -1; margin: 8px 0 5px; }
+.entry { font: 400 1.9rem/1.7 var(--font-display); color: var(--brand); }
+.log h2, .binder h2 { margin: 6px 4px 8px; font: 400 1.05rem/1.3 var(--font-display); }
+.log ol { list-style: none; margin: 0; padding: 0; border-radius: 14px; background: var(--well); box-shadow: inset 0 2px 5px #0006, 0 1px 0 var(--rim); overflow: hidden; }
+.log li + li { border-top: 1px solid #fff2; }
+.log button { display: grid; width: 100%; padding: 10px 16px; border: 0; background: none; text-align: left; } .log button:hover { background: #fff1; }
+.log span, .log small { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } .log span { font: 700 1.05rem/1.6 var(--font-japanese); } .log small { font-size: .9rem; color: var(--on-soft); }
+.log button:focus-visible { outline-offset: -4px; }
+
+/* Flashcards: a shiny card, and a binder with the rest */
+.left { padding-left: 4px; color: var(--on-soft); }
+.flashcard { min-height: 270px; display: grid; padding: 9px; border: 0; background: repeating-linear-gradient(calc(115deg + var(--hue)), #ff9ecb, #ffe59a 9%, #9df5d0 18%, #9fd0ff 27%, #d6b0ff 36%, #ff9ecb 45%); box-shadow: 0 0 0 1px #fff9, 0 6px 0 var(--plastic-lo), 0 18px 34px #0006; }
+.face, .flashcard:not(:has(.face)) { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; }
+.face { padding: 18px; border-radius: 11px; background: var(--box); }
+.flashcard:not(:has(.face)) { padding: 24px; background: var(--box); }
+.front { font: 400 2.5rem/1.6 var(--font-display); color: var(--brand); }
+.back { font-size: 1.35rem; font-weight: 700; }
+.context { color: var(--soft); white-space: pre-line; }
+mark { padding: 0 2px; border-radius: 4px; background: var(--mark); color: var(--on-mark); }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.review > :is(.pair, .chunky) { position: sticky; bottom: 4px; z-index: 1; } /* always in reach, however long the card */
+/* cards scroll right under the buttons */
+.playing .review { padding-bottom: 0; }
+/* a tray of its own, so the card's text doesn't show between and behind the buttons */
+.review > .pair { bottom: 0; padding: 8px 8px 13px; border-radius: 20px; background: var(--plastic-lo); }
+.review .chunky { min-height: 60px; font-size: 1.1rem; } .pair .chunky { flex-direction: column; gap: 0; line-height: 1.3; }
+.binder ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; }
+.binder li { display: flex; flex-direction: column; padding: 10px 12px 12px; border-radius: 12px; background: var(--box); color: var(--ink); box-shadow: 0 4px 0 var(--plastic-lo); }
+.binder li > span:first-child { font: 400 1.25rem/1.7 var(--font-display); color: var(--brand); } .binder small { flex: 1; font-size: .9rem; color: var(--soft); line-height: 1.35; }
+.pips { display: flex; gap: 4px; margin-top: 10px; } .pips i { width: 9px; height: 9px; border-radius: 50%; background: var(--tint); box-shadow: inset 0 0 0 1px var(--soft); } .pips i[data-on] { background: var(--mark); box-shadow: inset 0 0 0 1px var(--mark-edge); }
+
+/* The headline font fills in the small gaps in kanji, so Japanese to be read never uses it */
+:is(.entry, .front, .binder li > span:first-child, .start .chunky span)[lang=ja] { font-family: var(--font-japanese); font-weight: 700; }
+:is(.entry, .front, .binder li) rt { font-size: .52em; }
+
+/* Home: the chosen game, big, and the rest on a shelf */
+.home { min-height: 100dvh; max-width: 1240px; margin: 0 auto; padding: max(24px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) 40px max(20px, env(safe-area-inset-left)); overflow-x: clip; }
+.home .stage, .home .controls { display: none; }
+.home .panel { gap: 20px; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 14px 24px; flex-wrap: wrap; } .top .tabs { flex: 0 1 330px; }
+.account { display: flex; align-items: center; gap: 6px 14px; flex-wrap: wrap; } .account p { margin: 0; line-height: 1.3; } .account small { display: block; color: var(--on-soft); }
+.sign-in { min-height: 100dvh; max-width: 400px; margin: 0 auto; padding: 24px; display: flex; flex-direction: column; justify-content: center; gap: 18px; text-align: center; } .sign-in p { margin: 0; } .sign-in .logo { font-size: 3.4rem; } .sign-in a { color: var(--on); padding: 12px; }
+a.chunky { text-decoration: none; }
+.home .review { width: min(100%, 720px); align-self: center; overflow: visible; }
+.hero { --x: 0; --y: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); align-items: center; gap: 24px; min-height: min(56dvh, 520px); }
+.system { width: fit-content; padding: 3px 12px; border-radius: 8px; background: var(--well); font-weight: 600; }
+.hero h2 { margin: 14px 0 26px; font: 400 clamp(2rem, 4.6vw, 4rem)/1.06 var(--font-display); text-wrap: balance; text-shadow: 0 4px 0 var(--plastic-lo); }
+.hero h2 small { display: block; margin-top: 10px; font-size: .5em; line-height: 1.2; color: var(--mark); }
+.start { display: flex; flex-wrap: wrap; align-items: center; gap: 22px 26px; }
+.start .chunky { gap: 14px; padding: 12px 30px 12px 22px; border-radius: 20px; text-align: left; } .start .chunky .icon { width: 34px; height: 34px; fill: currentColor; }
+.start .chunky span { display: block; font: 400 1.6rem/1.25 var(--font-display); } .start .chunky small { font: 600 1rem/1.2 var(--font-latin); }
+figure { margin: 0; display: flex; align-items: center; gap: 12px; color: var(--on-soft); line-height: 1.3; } figure img { display: block; width: 126px; border-radius: 8px; box-shadow: 0 0 0 6px var(--glass), 0 0 0 7px var(--rim), 0 8px 20px #0006; image-rendering: pixelated; } figcaption { max-width: 9ch; margin-left: 6px; }
+.stand { position: relative; display: grid; place-items: center; perspective: 1100px; }
+.stand::before { content: ''; position: absolute; z-index: -1; pointer-events: none; width: 135%; aspect-ratio: 1; background: repeating-conic-gradient(from 3deg, #ffffff2e 0 6deg, #0000 6deg 15deg); mask: radial-gradient(closest-side, #000 25%, #0000 92%); }
+.stand .cart { width: 92%; rotate: -5deg; transform: rotateY(calc(var(--x) * 26deg)) rotateX(calc(var(--y) * -20deg)); transition: transform .25s ease-out; filter: drop-shadow(0 .8cqw 0 #0005) drop-shadow(0 26px 26px #0007); }
+.stand .cart.n64 { width: 78%; }
+.shelf { list-style: none; margin: 0; padding: 26px 22px 18px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 168px), 1fr)); gap: 22px; border-radius: 28px; background: var(--well); box-shadow: inset 0 4px 14px #0007, 0 1px 0 var(--rim); }
+.tile { position: relative; display: flex; flex-direction: column; justify-content: end; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 16px; background: none; text-align: center; transition: translate .18s ease-out; }
+.tile[data-picked] { translate: 0 -8px; } .tile[data-picked] .cart { filter: drop-shadow(0 0 2px var(--mark)) drop-shadow(0 0 12px var(--mark)); }
+.name { display: block; min-height: 3.6em; padding: 14px 4px 0; font-size: .95rem; font-weight: 700; line-height: 1.3; text-wrap: balance; }
+.name small { display: block; font-size: .9rem; font-weight: 400; color: var(--on-soft); }
+/* A Game Boy Advance cartridge, 60 x 35 mm. The shell is a layer of its own so clipping it doesn't cut the shadow or focus ring. */
+.cart { --shell: #6a6d78; --groove: repeating-linear-gradient(#0005 0 1cqw, #fff3 1cqw 1.4cqw, #0000 1.4cqw 3cqw); position: relative; display: block; aspect-ratio: 60 / 35; container-type: inline-size; filter: drop-shadow(0 5px 0 #0006); }
+.cart::before { content: ''; position: absolute; inset: 0; border-radius: 4cqw; background: var(--groove) 2.4% 48% / 4.6% 42% no-repeat, var(--groove) 97.6% 48% / 4.6% 42% no-repeat, linear-gradient(#fff4, #fff0 9%, #0000 80%, #0003), var(--shell);
+  clip-path: shape(from 0 11%, curve to 5% 2% with 0 3%, curve to 95% 2% with 50% -1%, curve to 100% 11% with 100% 3%, vline to 78%, line to 97% 82%, vline to 95%, curve to 94% 100% with 97% 100%, hline to 6%, curve to 3% 95% with 3% 100%, vline to 82%, line to 0 78%, close); }
+.cart::after { content: ''; position: absolute; left: 48%; bottom: 3%; width: 4%; height: 4.5%; background: #0005; clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.cart b { --at: 5.5% 17% auto; position: absolute; inset: var(--at); height: 13%; display: grid; place-items: center; border-radius: 9cqw; background: #0002; box-shadow: inset 0 .5cqw .6cqw #0005, 0 1px 0 #fff3; color: #fff9; font: 800 4.1cqw/1 var(--font-latin); letter-spacing: .06em; text-shadow: 0 -1px 0 #0006; }
+.cart :is(img, i) { position: absolute; inset: 23% 9.5% 10.5%; width: 81%; height: 66.5%; display: grid; place-items: center; object-fit: cover; object-position: 50% 100%; border-radius: 3cqw 3cqw 1.4cqw 1.4cqw; box-shadow: 0 0 0 .5cqw #0004; background: var(--tint); color: var(--brand); font: 900 8cqw var(--font-japanese); }
+/* A Nintendo 64 cartridge, 116 x 75 mm: rounded shoulders, and a raised middle that holds the label */
+.cart.n64 { --shell: #85878e; width: 90%; margin: 0 auto; aspect-ratio: 116 / 75; }
+.n64::before { background: linear-gradient(90deg, #0000 15.4%, #0004 15.4% 16.2%, #fff3 16.2% 17%, #0000 17% 83%, #0004 83% 83.8%, #fff3 83.8% 84.6%, #0000 84.6%), linear-gradient(#fff5, #fff0 14%, #0000 78%, #0003), var(--shell);
+  clip-path: shape(from 0 32%, curve to 17% 4% with 1% 7%, curve to 83% 4% with 50% -3%, curve to 100% 32% with 99% 7%, vline to 95%, curve to 97% 100% with 100% 100%, hline to 3%, curve to 0 95% with 0 100%, close); }
+.n64::after { display: none; }
+.n64 b { --at: auto 30% 4.5%; height: 9%; font-size: 3.6cqw; }
+.cart.n64 :is(img, i) { inset: 8% 20.5% 17%; width: 59%; height: 75%; object-position: 50% 78%; border-radius: 2.4cqw; }
+.empty { --shell: #0000; --groove: none; filter: none; }
+.empty::before { background: none; clip-path: none; border: 3px dashed var(--on-soft); border-radius: 14px; }
+.empty::after { display: none; } .cart.empty i { box-shadow: none; background: none; color: #fff; } .empty .icon { width: 34px; height: 34px; }
+.tile.add:hover { translate: 0 -4px; }
+.tile input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+
+/* Playing: text on the left, the console's screen on the right */
+.playing { height: 100dvh; overflow: clip; display: grid; grid-template: minmax(0, 1fr) auto / clamp(320px, 33vw, 560px) minmax(0, 1fr); grid-template-areas: 'panel stage' 'panel controls'; gap: var(--gap) 18px; padding: var(--gap); padding-left: max(var(--gap), env(safe-area-inset-left)); padding-right: max(var(--gap), env(safe-area-inset-right)); }
+.playing .panel { grid-area: panel; container: panel / size; z-index: 1; }
+@container panel (max-width: 375px) { .scan, .tabs button { font-size: .95rem; } .scan { gap: 6px; padding: 0 10px; } .tabs button { padding: 0 6px; } .tabs b { margin-left: 4px; padding: 1px 6px; } }
+@container panel (max-width: 345px) { .scan span { display: none; } .scan { padding: 0 14px; } .tabs button { padding: 0 8px; font-size: .95rem; } }
+@container panel (max-height: 430px) and (min-width: 280px) { .sheet { grid-template-columns: 1fr auto auto; align-items: center; padding: 10px 16px 14px; } .sheet .main { grid-column: auto; margin: 0; } .sheet .round { order: 1; } }
+@container panel (max-height: 430px) { .entry { font-size: 1.5rem; line-height: 1.5; } .flashcard { min-height: 0; } .front { font-size: 1.9rem; } .box:not(.flashcard), .waiting { padding: 14px 18px 16px; } .left { display: none; } .flashcard { padding: 6px; } .face { gap: 4px; padding: 10px 12px; } .review .chunky { min-height: 50px; } .waiting { gap: 8px; } .waiting .cart { width: min(40%, 130px); } }
+@container panel (max-height: 260px) { .waiting .cart { display: none; } }
+.stage { --bezel: 16px; --chin: 34px; --shape: 1.5; grid-area: stage; position: relative; container-type: size; display: grid; place-items: center; min-height: 0; }
+.bezel { position: relative; padding: var(--bezel) var(--bezel) 0; border-radius: 20px 20px 34px 34px; background: linear-gradient(140deg, #ffffff1c, #0000 38%), var(--glass); box-shadow: inset 0 0 0 1px #ffffff2e, 0 0 0 5px var(--plastic-lo), 0 0 0 6px var(--rim), 0 22px 44px #0007; }
+.game { position: relative; width: min(100cqw - 2 * var(--bezel) - 12px, (100cqh - var(--bezel) - var(--chin) - 12px) * var(--shape)); aspect-ratio: var(--shape); border-radius: 6px; overflow: hidden; background: #000; }
+.badge { height: var(--chin); display: flex; align-items: center; justify-content: center; gap: 10px; overflow: hidden; color: #cfcbd8; font: 700 .8rem/1 var(--font-latin); letter-spacing: .08em; }
+.badge i { width: 9px; height: 9px; border-radius: 50%; background: #5cff8d; box-shadow: 0 0 9px 1px #5cff8d; } main:has(.review) .badge i { background: #ff5a4d; box-shadow: 0 0 9px 1px #ff5a4d; }
+canvas.glow { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; scale: 1.5; pointer-events: none; image-rendering: auto; opacity: .75; mask: radial-gradient(closest-side, #000 45%, #0000); }
+[data-system=n64] .stage { --shape: 1.3333; } [data-system=n64] canvas { image-rendering: auto; }
+.game canvas:not([hidden]) { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+.game .chunky { position: absolute; inset: 0; margin: auto; width: fit-content; height: fit-content; }
+.game:has(.chunky) canvas { opacity: .35; }
+.controls { grid-area: controls; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; padding-bottom: 6px; user-select: none; -webkit-user-select: none; }
+.tools { display: flex; gap: 12px; }
+.keys { display: flex; flex-wrap: wrap; gap: 6px 12px; color: var(--on-soft); font-size: .85rem; }
+.keys span { display: flex; align-items: center; gap: 6px; }
+kbd { padding: 2px 7px; border-radius: 7px; background: var(--box); box-shadow: 0 2px 0 var(--plastic-lo); color: var(--ink); font: 600 .85rem var(--font-latin); }
+.key, .dpad, .stick, [data-pad] .keys { display: none; }
+
+/* Two screens: text above, game below, with the hinge between them */
+.playing[data-two-screens] { grid-template: minmax(0, 1fr) minmax(0, 1fr) auto / minmax(0, 1fr); grid-template-areas: 'panel' 'stage' 'controls'; justify-items: center; row-gap: 26px; }
+.playing[data-two-screens] .panel, .playing[data-two-screens] .controls { width: min(100%, calc((100dvh - 100px) * .75)); }
+.playing[data-two-screens] .stage { width: 100%; }
+.playing[data-two-screens] .stage::before { content: ''; position: absolute; top: -21px; width: min(100%, calc((100dvh - 100px) * .75)); height: 14px; border-radius: 7px; background: linear-gradient(90deg, #0000 16%, #0006 16% 16.6%, #0000 16.6% 83.4%, #0006 83.4% 84%, #0000 84%), linear-gradient(var(--plastic-hi), var(--plastic-lo)); box-shadow: inset 0 1px 0 var(--rim), 0 2px 5px #0006; }
+
+/* On-screen controls for touchscreens and anything phone-sized, unless a controller is connected */
+@media (pointer: coarse), (max-width: 600px) and (max-aspect-ratio: 1/1), (max-width: 950px) and (max-height: 520px) {
+  .playing:not([data-pad]) {
+    .keys { display: none; }
+    .key { display: grid; place-items: center; min-width: 48px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 15px; background: linear-gradient(var(--plastic-hi), var(--plastic)); box-shadow: inset 0 1px 0 var(--rim), 0 0 0 1px var(--plastic-lo), 0 4px 0 1px var(--plastic-lo); font-weight: 700; touch-action: none; }
+    .controls { display: grid; grid-template: 'l tools r' auto 'dpad menu ab' auto / minmax(0, 1fr) auto minmax(0, 1fr); gap: 12px 6px; align-items: center; }
+    .tools { grid-area: tools; gap: 6px; } .tools .chunky { padding: 0 13px; min-height: 44px; } .tools span { display: none; }
+    .l, .r { width: min(74px, 18vw); min-width: 0; padding: 0; } .l { grid-area: l; justify-self: start; } .r { grid-area: r; justify-self: end; }
+    .menu { grid-area: menu; justify-self: center; display: flex; flex-direction: column; gap: 10px; } .pill { font-size: .85rem; padding: 0 10px; }
+    .ab { grid-area: ab; justify-self: end; display: flex; align-items: start; gap: 6px; }
+    .ab .key { width: min(64px, 16vw); min-width: 0; height: auto; aspect-ratio: 1; padding: 0; border-radius: 50%; background: radial-gradient(circle at 35% 28%, #4a4555, #221f2a 60%); color: #fff; box-shadow: 0 0 0 5px var(--well), 0 5px 0 4px var(--plastic-lo); font: 400 1.35rem var(--font-display); }
+    .ab .key[data-down] { box-shadow: 0 0 0 5px var(--well); }
+    .ab .key:first-child { margin-top: 38px; }
+    &[data-system=n64] .ab { display: grid; --key: min(44px, 11.5vw); grid-template: '. up .' 'left down right' 'b . a' / var(--key) var(--key) var(--key); gap: 4px; justify-items: center;
+      .key { width: 100%; margin: 0; background: var(--mark); color: var(--on-mark); box-shadow: 0 3px 0 var(--mark-edge); font-size: .95rem; }
+      .key:nth-child(1) { grid-area: up; } .key:nth-child(2) { grid-area: left; } .key:nth-child(3) { grid-area: down; } .key:nth-child(4) { grid-area: right; }
+      .key:nth-child(n + 5) { width: min(60px, 16vw); color: #fff; box-shadow: 0 4px 0 #0007; font-size: 1.35rem; background: #2c5fd0; }
+      .key:nth-child(5) { background: #14804a; }
+      .key:nth-child(5) { grid-area: b; justify-self: start; } .key:nth-child(6) { grid-area: a; justify-self: end; } }
+    .dpad { grid-area: dpad; display: block; position: relative; width: min(132px, 35vw); aspect-ratio: 1; touch-action: none; filter: drop-shadow(0 4px 0 #0008); }
+    .dpad i { position: absolute; inset: 0 33%; border-radius: 13px; background: linear-gradient(#3b3745, #221f2a); }
+    .dpad i + i { inset: 33% 0; background: linear-gradient(90deg, #2b2834, #37333f 50%, #2b2834); }
+    .stick { grid-area: dpad; display: grid; place-items: center; width: min(132px, 35vw); aspect-ratio: 1; border-radius: 50%; background: var(--well); box-shadow: inset 0 4px 10px #0008, 0 1px 0 var(--rim); touch-action: none; }
+    .stick i { width: 50%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 40% 30%, #d5d3dc, #8d8a98); box-shadow: 0 4px 0 #0007; }
+    .dpad[data-up] { rotate: x 14deg; } .dpad[data-down] { rotate: x -14deg; }
+    .dpad[data-left] { rotate: y -14deg; } .dpad[data-right] { rotate: y 14deg; }
+  }
+}
+
+/* Tall windows and phones held upright: game, text, controls */
+@media (max-aspect-ratio: 1/1) {
+  .playing, .playing[data-two-screens] { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); grid-template-areas: 'stage' 'panel' 'controls'; padding-top: max(var(--gap), env(safe-area-inset-top)); padding-bottom: max(var(--gap), env(safe-area-inset-bottom)); }
+  .playing[data-two-screens] { grid-template: minmax(0, 1fr) auto auto / minmax(0, 1fr); grid-template-areas: 'panel' 'stage' 'controls'; }
+  .playing .panel, .playing .controls, .playing[data-two-screens] .panel, .playing[data-two-screens] .controls { width: 100%; }
+  .stage { --bezel: 8px; --chin: 8px; container-type: inline-size; width: 100%; } .badge { visibility: hidden; } .bezel { border-radius: 14px; } .game { width: min(100cqw - 28px, 66dvh); } [data-system=n64] .game { width: min(100cqw - 28px, 46dvh); }
+  .playing:has(.review) :is(.key, .dpad, .stick, .controls .menu, .ab) { display: none; } /* the game is paused, so the cards get the room */
+  .playing:has(.review) .controls { display: flex; justify-content: center; }
+  .ja { font-size: 1.5rem; } .ja.long { font-size: 1.25rem; } .tabs button { min-height: 40px; }
+}
+
+/* Upright phone with the browser's own bars showing: a slightly smaller game and pad, so more of the text fits */
+@media (max-aspect-ratio: 1/1) and (max-width: 600px) and (max-height: 740px) {
+  .playing { --gap: 8px; }
+  .playing .game { width: min(100cqw - 28px, 48dvh); } .playing[data-system=n64] .game { width: min(100cqw - 28px, 42dvh); }
+  .playing:not([data-pad]) { .controls { gap: 8px 6px; } .dpad, .stick { width: min(116px, 33vw); } .menu { gap: 8px; } .ab .key:first-child { margin-top: 28px; } &[data-system=n64] .ab { --key: min(38px, 10.5vw); } }
+  .playing .scroll { padding-bottom: 4px; } .playing .bar { padding-bottom: 2px; }
+}
+
+/* Phone on its side: too short to stack anything */
+@media (max-height: 520px) and (min-aspect-ratio: 1/1) and (pointer: coarse), (max-height: 520px) and (min-aspect-ratio: 1/1) and (max-width: 950px) {
+  .playing:not([data-pad]), .playing[data-two-screens]:not([data-pad]) {
+    grid-template: 'l stage panel r' auto 'dpad stage panel ab' 1fr 'dpad tools panel ab' auto 'dpad menu panel ab' auto / 132px minmax(0, 1.1fr) minmax(0, 1fr) 136px; justify-items: stretch; gap: 8px 10px;
+    .controls { display: contents; } .stage { --bezel: 6px; --chin: 6px; width: 100%; container-type: inline-size; } .badge { visibility: hidden; } .bezel { border-radius: 12px; } .game, &[data-system=n64] .game { width: calc(100cqw - 24px); } .panel { width: 100%; }
+    .tools, .menu { justify-self: center; } .menu { flex-direction: row; } .dpad, .stick, .ab { align-self: end; margin-bottom: 8px; }
+    .ja, .ja.long { font-size: 1.2rem; } .box:not(.flashcard), .sheet { padding: 12px 16px; } .scan span { display: none; } .scan { padding: 0 12px; } .tabs button { padding: 0 6px; font-size: .9rem; min-height: 40px; }
+  }
+}
+
+/* Narrow home screen: the cartridge first, then its name */
+@media (max-width: 760px) {
+  .top .tabs { order: 1; flex: 1 0 100%; }
+  .hero { grid-template-columns: minmax(0, 1fr); gap: 8px; } .stand { order: -1; } .stand .cart { width: min(76%, 330px); } .stand .cart.n64 { width: min(62%, 260px); } .hero h2 { margin: 10px 0 18px; }
+  .shelf { grid-template-columns: repeat(auto-fill, minmax(min(100%, 128px), 1fr)); gap: 18px 14px; padding: 20px 14px 12px; }
+}
+
+/* Everything that moves by itself does so once, and only if motion is welcome */
+@media (prefers-reduced-motion: no-preference) {
+  .stand .cart { animation: drop .55s cubic-bezier(.2, 1.4, .4, 1) backwards; }
+  .pitch > * { animation: slide .4s ease-out backwards; } .pitch > :nth-child(2) { animation-delay: .05s; } .pitch > :nth-child(3) { animation-delay: .1s; }
+  .waiting .cart { animation: insert .6s cubic-bezier(.3, 1.3, .5, 1) backwards; }
+  .playing .game canvas { animation: power .5s .15s ease-out backwards; }
+  .word { animation: pop .25s calc(var(--i) * 25ms) ease-out backwards; }
+  .face { animation: flip .35s ease-out; }
+  .wait i { animation: blink .9s ease-in-out infinite; } .wait i:nth-child(2) { animation-delay: .15s; } .wait i:nth-child(3) { animation-delay: .3s; }
+}
+@media (prefers-reduced-motion: reduce) { :root, .tile, .sheet, .stand .cart { transition: none; } .tile, .sheet { translate: none; } .stand .cart { transform: none; } canvas.glow { display: none; } }
+@keyframes drop { from { translate: 0 -70px; rotate: 8deg; opacity: 0; } }
+@keyframes slide { from { translate: -24px 0; opacity: 0; } }
+@keyframes insert { from { translate: 0 -120px; opacity: 0; } }
+@keyframes power { from { scale: 1 .01; opacity: 0; } }
+@keyframes pop { from { opacity: .2; } }
+@keyframes blink { 40% { opacity: 1; translate: 0 -5px; } 80% { translate: none; } }
+@keyframes flip { from { transform: perspective(900px) rotateY(80deg); } }

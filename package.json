@@ -1,0 +1,24 @@
+{
+  "name": "gb-jp",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "copy-emulators": "node tools/copy-emulators.mjs",
+    "predev": "npm run copy-emulators",
+    "dev": "next dev",
+    "prebuild": "npm run copy-emulators",
+    "build": "next build",
+    "test": "node --test \"tools/*.test.mjs\" \"lib/*.test.mjs\""
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "@emulatorjs/core-mupen64plus_next": "^4.2.3",
+    "@emulatorjs/emulatorjs": "^4.2.3",
+    "@thenick775/mgba-wasm": "^2.7.1",
+    "firebase": "^13.5.1",
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
+  }
+}

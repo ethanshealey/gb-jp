@@ -1,0 +1,10 @@
+# copyrighted game content: never commit
+games/
+data/
+.cache/
+node_modules/
+.env*
+public/mgba/
+public/n64/
+.next/
+*-debug.log
