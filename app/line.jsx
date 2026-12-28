@@ -36,7 +36,11 @@ export function Line({ game, lines, at, onStep, cards, cloud, onSave }) {
       try {
         const saved = await cloud?.savedExplanation(game.code, line.ja ?? line.id).catch(() => null); // from any of your devices
         if (saved && saved.ja !== '') { answers.set(key, saved); if (current) setAnswer(saved); return; }
-        const response = await fetch('/api/explain', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(line.image ? { code: game.code, title: game.title, image: line.image.split(',')[1] } : { code: game.code, id: line.id }) });
+const pass = await cloud?.pass(), about = { code: game.code, title: game.title };
+        const response = await fetch('/api/explain', {
+          method: 'POST', headers: { 'content-type': 'application/json', ...pass && { authorization: `Bearer ${pass}` } },
+          body: JSON.stringify(line.image ? { ...about, image: line.image.split(',')[1] } : { ...about, ja: line.ja, en: line.en || undefined }),
+        });
         const body = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(body.error ?? (line.image ? "Couldn't translate this screen." : "Couldn't load the words for this line."));
         answers.set(key, body);

@@ -2,7 +2,7 @@
 
 Status: approach approved. Built: text extraction, the player for GBA and N64, word explanations,
 flashcards, and Google sign-in with syncing. A Translate button reads the screen for anything the
-panel misses. Not built: putting it online.
+panel misses. Online at Vercel, for the owner's account only.
 Revised 2026-12-27: saves sync through Firebase, and any GBA game can be used.
 
 ## What and why
@@ -177,9 +177,10 @@ two devices both have progress the other has not seen, the app asks which to kee
 is stored under `replaced`. There is no screen for getting it back yet. For words, the latest change to each one wins.
 
 **Sign-in and access.** Google sign-in through Firebase, on a page of its own (`/sign-in`) because the
-emulators' isolation settings cut a page off from Google's window. Firestore rules let each Google account
-reach only its own data. Still to do once Ethan has signed in: allow only that account. The pages that serve
-game text and call Claude work only on Ethan's computer; they need the same check before going online.
+emulators' isolation settings cut a page off from Google's window. Firestore rules let only the owner's Google
+account reach any data. Online, only the owner's account (`lib/owner.mjs`) gets past the sign-in page, and the
+server asks Firebase who is calling before it uses Claude. The computer that runs the app needs no sign-in. The
+page that serves prepared game text works only there; other devices get that text by syncing.
 ROMs and game text are excluded from the code repository and from deploys, and the repository must stay
 private. If anyone else is ever given access, ROM storage has to be reconsidered. A spending limit is set on the Claude account.
 
@@ -193,7 +194,7 @@ private. If anyone else is ever given access, ROM storage has to be reconsidered
    device until step 5.
 4. Library, automatic text search and learning text codes, tested on a second Japanese game. If it does not work there, the
    Explain button remains and the rest is unaffected.
-5. (Done; not yet tried with a real Google account) Firebase sign-in and syncing.
+5. (Done) Firebase sign-in and syncing.
 6. (Done) Saved words and flashcards.
 7. Phone layout, Thor second screen and deploy. Ethan tests on the Thor.
 

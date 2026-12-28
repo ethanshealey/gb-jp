@@ -7,6 +7,7 @@ import { findMainMemory, readN64Memory } from '../lib/memory.mjs';
 import { startN64 } from '../lib/n64.mjs';
 import { hueOf, snapshot } from '../lib/picture.mjs';
 import { createReader } from '../lib/reader.mjs';
+import { OWNER } from '../lib/owner.mjs';
 import { fingerprint } from '../lib/sync.mjs';
 import { Account } from './account.jsx';
 import { Cart, Hero, SYSTEMS } from './cart.jsx';
@@ -19,7 +20,22 @@ const GBA_HELP = [['← ↑ ↓ →', 'Move'], ['X', 'A'], ['Z', 'B'], ['Enter',
 const N64_HELP = [['← ↑ ↓ →', 'Move'], ['X', 'A'], ['Z', 'B'], ['A', 'Z'], ['S', 'R'], ['I J K L', 'C buttons'], ['Enter', 'Start'], ['Q', 'L'], ['T', 'Translate']];
 const loadCards = () => JSON.parse(localStorage.getItem('cards') ?? '[]');
 
-export default function Page() {
+// Online, only the owner gets past the sign-in page. On the computer that runs the app, it's open.
+// This only keeps people out of the app: firestore.rules and the server guard the data and the Claude credit.
+const ONLINE = process.env.NODE_ENV === 'production';
+export default function Gate() {
+  const [open, setOpen] = useState(!ONLINE), [problem, setProblem] = useState('');
+  useEffect(() => {
+    if (!ONLINE) return;
+    let stop;
+    import('../lib/cloud.mjs').then((c) => { stop = c.onUser((u) => { if (u?.uid === OWNER) setOpen(true); else location.replace('/sign-in'); }); },
+      () => setProblem("Couldn't check your sign-in. Check your connection and reload the page."));
+    return () => stop?.();
+  }, []);
+  return open ? <Page /> : <main className="sign-in"><h1 className="logo">gb-jp</h1>{problem && <p className="error" role="alert">{problem}</p>}</main>;
+}
+
+function Page() {
   const canvas = useRef(null), n64Canvas = useRef(null), machine = useRef(null), running = useRef(null);
   const [roms, setRoms] = useState(null); // null while the emulator starts
   const [game, setGame] = useState(null);
