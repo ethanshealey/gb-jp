@@ -61,6 +61,8 @@ button:disabled { cursor: default; }
 .word[aria-pressed='true'] { background: var(--brand); color: var(--box); border-radius: 6px 6px 0 0; }
 rt { font-size: .48em; font-weight: 500; }
 .en { font-size: 1.1rem; white-space: pre-line; text-wrap: pretty; }
+.pairs { list-style: none; margin: 0 -10px; padding: 0; } .pairs li { padding: 8px 10px 10px; border-radius: 10px; } .pairs li + li { border-top: 1px solid var(--tint); }
+.pairs .ja { margin: 0; } .pairs li:has([aria-pressed='true']) { background: var(--tint); } /* the sentence of the word you tapped */
 .tips { display: flex; gap: 12px; padding: 14px 18px; border-radius: 14px; background: var(--tint); box-shadow: 0 4px 0 var(--plastic-lo); }
 .tips .icon { margin-top: 1px; color: var(--brand); } .tips > div { display: grid; gap: 8px; }
 .tips b { font-family: var(--font-latin), var(--font-japanese); }
@@ -187,24 +189,30 @@ kbd { padding: 2px 7px; border-radius: 7px; background: var(--box); box-shadow: 
     .keys { display: none; }
     .key { display: grid; place-items: center; min-width: 48px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 15px; background: linear-gradient(var(--plastic-hi), var(--plastic)); box-shadow: inset 0 1px 0 var(--rim), 0 0 0 1px var(--plastic-lo), 0 4px 0 1px var(--plastic-lo); font-weight: 700; touch-action: none; }
     .controls { display: grid; grid-template: 'l tools r' auto 'dpad menu ab' auto / minmax(0, 1fr) auto minmax(0, 1fr); gap: 12px 6px; align-items: center; }
-    .tools { grid-area: tools; gap: 6px; } .tools .chunky { padding: 0 13px; min-height: 44px; } .tools span { display: none; }
+    .tools { grid-area: tools; gap: 6px; } .tools .chunky { padding: 0 13px; min-height: 44px; } .tools span { display: none; } .tools .icon { width: 25px; height: 25px; stroke-width: 1.8; }
     .l, .r { width: min(74px, 18vw); min-width: 0; padding: 0; } .l { grid-area: l; justify-self: start; } .r { grid-area: r; justify-self: end; }
     .menu { grid-area: menu; justify-self: center; display: flex; flex-direction: column; gap: 10px; } .pill { font-size: .85rem; padding: 0 10px; }
     .ab { grid-area: ab; justify-self: end; display: flex; align-items: start; gap: 6px; }
     .ab .key { width: min(64px, 16vw); min-width: 0; height: auto; aspect-ratio: 1; padding: 0; border-radius: 50%; background: radial-gradient(circle at 35% 28%, #4a4555, #221f2a 60%); color: #fff; box-shadow: 0 0 0 5px var(--well), 0 5px 0 4px var(--plastic-lo); font: 400 1.35rem var(--font-display); }
+    .key[data-down] { filter: brightness(1.35); scale: .95; }
+    .key { position: relative; input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; touch-action: none; } }
     .ab .key[data-down] { box-shadow: 0 0 0 5px var(--well); }
     .ab .key:first-child { margin-top: 38px; }
     &[data-system=n64] .ab { display: grid; --key: min(44px, 11.5vw); grid-template: '. up .' 'left down right' 'b . a' / var(--key) var(--key) var(--key); gap: 4px; justify-items: center;
-      .key { width: 100%; margin: 0; background: var(--mark); color: var(--on-mark); box-shadow: 0 3px 0 var(--mark-edge); font-size: .95rem; }
+      .key { width: 100%; min-height: 0; margin: 0; background: var(--mark); color: var(--on-mark); box-shadow: 0 3px 0 var(--mark-edge); font-size: .95rem; }
+      .key .icon { width: 58%; height: 58%; fill: currentColor; }
+      &::before { content: 'C' / ''; grid-area: 1 / 1; align-self: end; color: var(--mark); font: 400 1.1rem var(--font-display); }
       .key:nth-child(1) { grid-area: up; } .key:nth-child(2) { grid-area: left; } .key:nth-child(3) { grid-area: down; } .key:nth-child(4) { grid-area: right; }
       .key:nth-child(n + 5) { width: min(60px, 16vw); color: #fff; box-shadow: 0 4px 0 #0007; font-size: 1.35rem; background: #2c5fd0; }
       .key:nth-child(5) { background: #14804a; }
       .key:nth-child(5) { grid-area: b; justify-self: start; } .key:nth-child(6) { grid-area: a; justify-self: end; } }
     .dpad { grid-area: dpad; display: block; position: relative; width: min(132px, 35vw); aspect-ratio: 1; touch-action: none; filter: drop-shadow(0 4px 0 #0008); }
-    .dpad i { position: absolute; inset: 0 33%; border-radius: 13px; background: linear-gradient(#3b3745, #221f2a); }
-    .dpad i + i { inset: 33% 0; background: linear-gradient(90deg, #2b2834, #37333f 50%, #2b2834); }
+    .dpad svg { display: block; width: 100%; height: 100%; overflow: visible; }
+    .cross { stroke: #ffffff2b; stroke-width: 1.5; }
+    .dpad :is(.up, .down, .left, .right) { fill: #8f89a1; stroke: #8f89a1; stroke-width: 3; stroke-linejoin: round; }
+    .dpad[data-up] .up, .dpad[data-down] .down, .dpad[data-left] .left, .dpad[data-right] .right { fill: var(--mark); stroke: var(--mark); }
     .stick { grid-area: dpad; display: grid; place-items: center; width: min(132px, 35vw); aspect-ratio: 1; border-radius: 50%; background: var(--well); box-shadow: inset 0 4px 10px #0008, 0 1px 0 var(--rim); touch-action: none; }
-    .stick i { width: 50%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 40% 30%, #d5d3dc, #8d8a98); box-shadow: 0 4px 0 #0007; }
+    .stick i { width: 50%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 40% 30%, #fff6, #0000 60%), repeating-radial-gradient(closest-side, #b9b6c4 0 11%, #96929f 13% 19%, #b9b6c4 21%); box-shadow: inset 0 0 0 2px #ffffff59, 0 4px 0 #0007; }
     .dpad[data-up] { rotate: x 14deg; } .dpad[data-down] { rotate: x -14deg; }
     .dpad[data-left] { rotate: y -14deg; } .dpad[data-right] { rotate: y 14deg; }
   }
@@ -225,7 +233,7 @@ kbd { padding: 2px 7px; border-radius: 7px; background: var(--box); box-shadow: 
 @media (max-aspect-ratio: 1/1) and (max-width: 600px) and (max-height: 740px) {
   .playing { --gap: 8px; }
   .playing .game { width: min(100cqw - 28px, 48dvh); } .playing[data-system=n64] .game { width: min(100cqw - 28px, 42dvh); }
-  .playing:not([data-pad]) { .controls { gap: 8px 6px; } .dpad, .stick { width: min(116px, 33vw); } .menu { gap: 8px; } .ab .key:first-child { margin-top: 28px; } &[data-system=n64] .ab { --key: min(38px, 10.5vw); } }
+  .playing:not([data-pad]) { .controls { gap: 8px 6px; } .dpad, .stick { width: min(116px, 33vw); } .menu { gap: 8px; } .ab .key:first-child { margin-top: 28px; } }
   .playing .scroll { padding-bottom: 4px; } .playing .bar { padding-bottom: 2px; }
 }
 

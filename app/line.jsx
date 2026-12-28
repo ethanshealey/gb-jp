@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { cardId } from '../lib/cards.mjs';
-import { entry, fill, furigana, place, sentence } from '../lib/line.mjs';
+import { entry, fill, furigana, pairs, place, sentence } from '../lib/line.mjs';
 import { Icon } from './icon-set.jsx';
 
 const answers = new Map(); // seen since the page opened, so going back is instant
@@ -53,16 +53,26 @@ const pass = await cloud?.pass(), about = { code: game.code, title: game.title }
     return () => { current = false; clearTimeout(timer); };
   }, [key, attempt]);
 
-  // The word card takes some of the room, so keep the tapped word in view above it.
-  useEffect(() => { if (picked) document.querySelector('.word[aria-pressed=true]')?.scrollIntoView({ block: 'nearest' }); }, [picked]);
+  // The word card takes some of the room, so keep the tapped word in view above it, and its sentence's English if that fits.
+  useEffect(() => {
+    const tapped = picked && document.querySelector('.word[aria-pressed=true]');
+    for (const part of [tapped?.closest('.pairs li'), tapped]) part?.scrollIntoView({ block: 'nearest' });
+  }, [picked]);
 
   const ja = line.ja ?? answer?.ja, pieces = ja && answer && place(ja, answer.words);
+  const spoken = pieces && pairs(pieces, answer.sentences), many = spoken?.length > 1;
   const word = picked && entry(picked);
   const isSaved = (w) => cards.some((c) => c.id === cardId(w));
   const save = () => onSave({
     id: cardId(word), ...word, seen: picked.text,
-    ja: fill(sentence(ja, picked.start), line.names), en: fill(line.en ?? answer.literal, line.names), game: game.title,
+    ja: fill(sentence(ja, picked.start), line.names), en: fill(many ? answer.sentences[picked.sentence] : line.en ?? answer.literal, line.names), game: game.title,
   });
+  const show = (p, i) => {
+    if (typeof p === 'string') return p.replace(/\n+/, '\n'); // blank rows only waste space
+    if (!p.meaning) return fill(p.text, line.names);
+    return <button type="button" key={i} className="word" style={{ '--i': i }} aria-pressed={picked?.start === p.start} data-saved={isSaved(entry(p)) || undefined}
+      onClick={() => setPicked(p)}><Ruby text={p.kanji ?? p.text} reading={p.reading} /></button>;
+  };
 
   return <>
     <div className="scroll" tabIndex={0} role="region" aria-label="Current line">
@@ -73,20 +83,16 @@ const pass = await cloud?.pass(), about = { code: game.code, title: game.title }
           <button type="button" className="round" aria-label="Next line" disabled={at === count - 1} onClick={() => onStep(at + 1)}><Icon name="next" /></button>
         </div>}
         {!ja && !answer && !problem && <p className="wait" role="status">Translating<i /><i /><i /></p>}
-        {ja && <p className={ja.length > 50 ? 'ja long' : 'ja'} lang="ja">
-          {pieces ? pieces.map((p, i) => {
-            if (typeof p === 'string') return p.replace(/\n+/, '\n'); // blank rows only waste space
-            if (!p.meaning) return fill(p.text, line.names);
-            return <button type="button" key={i} className="word" style={{ '--i': i }} aria-pressed={picked?.start === p.start} data-saved={isSaved(entry(p)) || undefined}
-              onClick={() => setPicked(p)}><Ruby text={p.kanji ?? p.text} reading={p.reading} /></button>;
-          }) : fill(ja, line.names).replace(/\n+/g, '\n')}
-        </p>}
-        <p className="en">{fill(line.en ?? answer?.literal ?? '', line.names).replace(/\n\n+/g, '\n')}</p>
+        {many ? <ol className="pairs">{spoken.map((s, i) => <li key={i}><p className="ja long" lang="ja">{s.pieces.map(show)}</p><p className="en">{fill(s.en, line.names)}</p></li>)}</ol> : <>
+          {ja && <p className={ja.length > 50 ? 'ja long' : 'ja'} lang="ja">{pieces ? pieces.map(show) : fill(ja, line.names).replace(/\n+/g, '\n')}</p>}
+          <p className="en">{fill(line.en ?? answer?.literal ?? '', line.names).replace(/\n\n+/g, '\n')}</p>
+        </>}
       </article>}
-      {ja && answer && (answer.grammar.length > 0 || line.en) && <aside className="tips" aria-label="About this line">
+      {ja && answer && (answer.grammar.length > 0 || (line.en && (!many || answer.englishMatches))) && <aside className="tips" aria-label="About this line">
         <Icon name="tip" />
         <div>
-          {!answer.englishMatches ? <p>This English may belong to another line. The Japanese says: {fill(answer.literal, line.names)}</p>
+          {many ? line.en && answer.englishMatches && <p><b>In the English game</b> {fill(line.en, line.names)}</p>
+            : !answer.englishMatches ? <p>This English may belong to another line. The Japanese says: {fill(answer.literal, line.names)}</p>
             : line.en && <p><b>More literally</b> {fill(answer.literal, line.names)}</p>}
           {answer.grammar.map((g, i) => <p key={i}><b>{g.pattern}</b> {g.note}</p>)}
         </div>

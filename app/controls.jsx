@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { Icon } from './icon-set.jsx';
 
 const KEYS = {
   ArrowUp: 'Up', ArrowDown: 'Down', ArrowLeft: 'Left', ArrowRight: 'Right',
@@ -75,15 +76,22 @@ export function useKeysAndPad(hold, active, tilt) {
   return connected;
 }
 
-/** One on-screen button. */
+// A short buzz for each press, where the browser can: Chrome and others on Android. For iPhones, see `Key`.
+const buzz = () => navigator.vibrate?.(15);
+
+// Drawn, because an iPhone shows some of these characters as emoji.
+const C_ARROWS = { 'C▲': 'up', 'C◀': 'left', 'C▼': 'down', 'C▶': 'right' };
+
+/** One on-screen button. An iPhone only ticks when a finger taps a real switch, so an unseen one covers the button. The tick comes on release. */
 export function Key({ name, hold, className = '' }) {
   const set = (down) => (e) => {
-    if (down) e.currentTarget.setPointerCapture(e.pointerId);
+    if (down) { e.target.setPointerCapture(e.pointerId); buzz(); } // not currentTarget: the switch must get the tap
     e.currentTarget.toggleAttribute('data-down', down);
     hold(name, down);
   };
-  return <button type="button" tabIndex={-1} className={`key ${className}`} aria-label={`${name} button`} data-key={name}
-    onPointerDown={set(true)} onLostPointerCapture={set(false)}>{name}</button>;
+  const arrow = C_ARROWS[name];
+  return <button type="button" tabIndex={-1} className={`key ${className}`} aria-label={`${arrow ? `C ${arrow}` : name} button`} data-key={name}
+    onPointerDown={set(true)} onLostPointerCapture={set(false)}>{arrow ? <Icon name={arrow} /> : name}<input type="checkbox" switch="" tabIndex={-1} aria-hidden="true" /></button>;
 }
 
 /** The N64's stick: drag from anywhere inside it. */
@@ -117,11 +125,21 @@ export function DPad({ hold }) {
     const on = { Left: held && -x > Math.abs(y) * wide, Right: held && x > Math.abs(y) * wide, Up: held && -y > Math.abs(x) * wide, Down: held && y > Math.abs(x) * wide };
     for (const name in on) {
       const attribute = `data-${name.toLowerCase()}`;
-      if (pad.hasAttribute(attribute) !== on[name]) { pad.toggleAttribute(attribute, on[name]); hold(name, on[name]); }
+      if (pad.hasAttribute(attribute) !== on[name]) { pad.toggleAttribute(attribute, on[name]); hold(name, on[name]); if (on[name]) buzz(); }
     }
   };
   return <div className="dpad" role="img" aria-label="Direction pad. On a keyboard, use the arrow keys."
     onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); move(e); }}
     onPointerMove={(e) => { if (e.currentTarget.hasPointerCapture(e.pointerId)) move(e); }}
-    onLostPointerCapture={move}><i /><i /></div>;
+    onLostPointerCapture={move}>
+    <svg viewBox="0 0 132 132" aria-hidden="true">
+      <defs>
+        <linearGradient id="pad" x2="0" y2="1"><stop stopColor="#4b4658" /><stop offset="1" stopColor="#1f1c27" /></linearGradient>
+        <radialGradient id="dish"><stop stopColor="#1b1822" /><stop offset="1" stopColor="#3a3546" /></radialGradient>
+      </defs>
+      <path className="cross" fill="url(#pad)" d="M55 2h22a11 11 0 0 1 11 11v31h31a11 11 0 0 1 11 11v22a11 11 0 0 1-11 11H88v31a11 11 0 0 1-11 11H55a11 11 0 0 1-11-11V88H13A11 11 0 0 1 2 77V55a11 11 0 0 1 11-11h31V13A11 11 0 0 1 55 2z" />
+      <circle cx="66" cy="66" r="15" fill="url(#dish)" />
+      <path className="up" d="M66 14l11 17H55z" /><path className="down" d="M66 118l-11-17h22z" />
+      <path className="left" d="M14 66l17-11v22z" /><path className="right" d="M118 66l-17 11V55z" />
+    </svg></div>;
 }
